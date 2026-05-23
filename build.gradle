@@ -1,0 +1,82 @@
+plugins {
+    id 'fabric-loom' version '1.7.4'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group   = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+// ─── Repositorios ─────────────────────────────────────────────────────────────
+repositories {
+    maven { url 'https://maven.fabricmc.net/' }
+    // Cobblemon / ImpactDev
+    maven { url 'https://maven.impactdev.net/repository/development/' }
+    mavenCentral()
+    mavenLocal()
+}
+
+loom {
+    // Sin splitEnvironmentSourceSets(): todo el código va en main.
+}
+
+// ─── Dependencias ─────────────────────────────────────────────────────────────
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings  "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Cobblemon — solo compilación (el servidor la provee en runtime)
+    modCompileOnly "com.cobblemon:fabric:${project.cobblemon_version}"
+
+    // FIX: kotlin-stdlib es requerido en compilación porque Cobblemon está
+    // escrito en Kotlin. Sin esto el compilador no encuentra clases internas
+    // como KMappedMarker al referenciar tipos de Cobblemon.
+    compileOnly "org.jetbrains.kotlin:kotlin-stdlib:1.9.24"
+
+    modCompileOnly "com.sic:sic:${project.sic_version}"
+}
+
+// ─── Procesado de recursos ────────────────────────────────────────────────────
+processResources {
+    inputs.property 'version', project.version
+    filteringCharset 'UTF-8'
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+// ─── Java ─────────────────────────────────────────────────────────────────────
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+}
+
+jar {
+    from('LICENSE') {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-parameters'
+}
+
+// ─── Publicación Maven ────────────────────────────────────────────────────────
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        // maven { url 'https://tu-repo.com/releases' }
+    }
+}
